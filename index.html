@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>加密貨幣單位換算 | Crypto Unit Converter</title>
+<style>
+:root{--bg:#0f1117;--card:#181b24;--fg:#e8eaf0;--muted:#9aa3b5;--accent:#6ea8fe;--ok:#3ddc97;--bad:#ff6b6b;--line:#2a2f3d}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC","PingFang TC",sans-serif;line-height:1.6}
+main{max-width:760px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:1.6rem;margin:0 0 4px}
+.sub{color:var(--muted);margin:0 0 20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
+label{display:block;font-size:.9rem;color:var(--muted);margin-bottom:6px}
+input,select{width:100%;padding:12px;font-size:16px;border-radius:8px;border:1px solid var(--line);background:#0f1117;color:var(--fg)}
+input:focus,select:focus{outline:2px solid var(--accent)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:520px){.row{grid-template-columns:1fr}}
+button{padding:10px 16px;border-radius:8px;border:1px solid var(--line);background:#232838;color:var(--fg);font-size:15px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.result{margin-top:14px;padding:12px;border-radius:8px;border:1px solid var(--line);word-break:break-all}
+.result.ok{border-color:var(--ok)}
+.result.bad{border-color:var(--bad)}
+.ok-text{color:var(--ok);font-weight:600}
+.bad-text{color:var(--bad);font-weight:600}
+.muted{color:var(--muted);font-size:.9rem}
+table{width:100%;border-collapse:collapse;margin-top:8px}
+td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+td.v{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;word-break:break-all}
+a{color:var(--accent)}
+footer{color:var(--muted);font-size:.85rem;margin-top:24px}
+
+.copy{padding:4px 10px;font-size:13px}
+</style>
+</head>
+<body>
+<main>
+  <h1>加密貨幣單位換算</h1>
+  <p class="sub">Crypto Unit Converter · BTC／satoshi、ETH／gwei／wei、SOL／lamports。使用 BigInt 精確換算，不會有浮點誤差。</p>
+  <div class="card">
+    <div class="row">
+      <div>
+        <label for="chain">區塊鏈</label>
+        <select id="chain">
+          <option value="btc">Bitcoin（BTC、satoshi）</option>
+          <option value="eth">Ethereum（ETH、gwei、wei）</option>
+          <option value="sol">Solana（SOL、lamports）</option>
+        </select>
+      </div>
+      <div>
+        <label for="unit">輸入單位</label>
+        <select id="unit"></select>
+      </div>
+    </div>
+    <div style="margin-top:12px">
+      <label for="amount">數量</label>
+      <input id="amount" type="text" inputmode="decimal" autocomplete="off" placeholder="例如 0.005">
+    </div>
+    <div id="out" class="result" hidden aria-live="polite"></div>
+  </div>
+  <div class="card muted">
+    <strong style="color:var(--fg)">單位關係</strong>
+    <ul>
+      <li>1 BTC = 100,000,000 satoshi</li>
+      <li>1 ETH = 1,000,000,000 gwei = 1,000,000,000,000,000,000 wei</li>
+      <li>1 SOL = 1,000,000,000 lamports</li>
+    </ul>
+    只換算同一條鏈內的單位，不做法幣或跨幣種價格換算。
+  </div>
+  <footer>純前端靜態頁，可離線使用。原始碼：<a href="https://github.com/ilovemagicker/crypto-unit-converter">github.com/ilovemagicker/crypto-unit-converter</a></footer>
+</main>
+<script src="converter.js"></script>
+<script>
+(function () {
+  var chain = document.getElementById('chain'), unit = document.getElementById('unit');
+  var amount = document.getElementById('amount'), out = document.getElementById('out');
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function fillUnits() {
+    var prev = unit.value;
+    unit.innerHTML = UnitConverter.CHAINS[chain.value].units.map(function (u) { return '<option value="' + u.id + '">' + esc(u.label) + '</option>'; }).join('');
+    if (Array.prototype.some.call(unit.options, function (o) { return o.value === prev; })) unit.value = prev;
+  }
+  function run() {
+    if (!amount.value.trim()) { out.hidden = true; return; }
+    var r = UnitConverter.convert(chain.value, unit.value, amount.value);
+    out.hidden = false;
+    if (!r.ok) { out.className = 'result bad'; out.innerHTML = '<span class="bad-text">' + esc(r.error) + '</span>'; return; }
+    out.className = 'result ok';
+    out.innerHTML = '<table>' + r.results.map(function (x) {
+      return '<tr><th>' + esc(x.label) + '</th><td class="v">' + esc(x.display) + '</td><td><button type="button" class="copy" data-v="' + esc(x.value) + '">複製</button></td></tr>';
+    }).join('') + '</table>';
+  }
+  out.addEventListener('click', function (e) {
+    var b = e.target.closest('button.copy'); if (!b) return;
+    var v = b.getAttribute('data-v');
+    var done = function () { b.textContent = '已複製'; setTimeout(function () { b.textContent = '複製'; }, 1200); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(v).then(done, function () {});
+    else { var t = document.createElement('textarea'); t.value = v; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); done(); } catch (err) {} document.body.removeChild(t); }
+  });
+  chain.addEventListener('change', function () { fillUnits(); run(); });
+  unit.addEventListener('change', run);
+  amount.addEventListener('input', run);
+  fillUnits();
+})();
+</script>
+</body>
+</html>
