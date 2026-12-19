@@ -16,7 +16,7 @@
 
 ## 使用方法
 
-1. 直接用瀏覽器打開 `index.html`，或開啟 GitHub Pages 網址（如已啟用）。
+1. 直接用瀏覽器打開 `index.html`，或開啟線上版本 https://ilovemagicker.github.io/crypto-unit-converter/。
 2. 選擇區塊鏈和輸入單位，輸入數量。
 3. 同一條鏈的所有單位會即時列出，每個結果都可以一鍵複製。
 
